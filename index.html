@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>AutoHoop</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #242424;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		/* หน้าโหลด AutoHoop (2026-12-11): ภาพเต็มจอ + หลอดสติกเกอร์ขอบหมึก + ลูกบาสกลิ้งตาม % */
+#status { background:#121016 !important; }
+#status-splash.fullsize--true { object-fit:cover !important; image-rendering:auto; }
+#status-progress { display:none !important; }
+#hoop-load { position:absolute; left:0; right:0; bottom:8%; display:flex; flex-direction:column; align-items:center; gap:14px; pointer-events:none; }
+#hoop-load .track { position:relative; width:min(78vw, 46vh); height:26px; }
+#hoop-load .bar { position:absolute; inset:0; background:#1f1b25; border:4px solid #0d0b10; border-bottom-width:7px; border-radius:7px; transform:skewX(-10deg); box-shadow:4px 5px 0 rgba(0,0,0,.55); overflow:hidden; }
+#hoop-load .fill { height:100%; width:0%; background:linear-gradient(180deg,#ffe37a 0%,#ffd23f 45%,#f59e0b 100%); }
+#hoop-load .ball { position:absolute; top:50%; left:0%; width:46px; height:46px; margin:-25px 0 0 -23px; background:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADV0lEQVR4nMVXT2sTQRSf2dmNjQehIgpijFZbQT0JAb0LSv0KXnLxE/QUTAlG6qWfwEsvfgWLBRE8iIGAJ72kmmorHkTw5qFxXfm97Ju+zM7upoWSB8P+m3nv937vz8zquVCrWUowU+tKqfAIaxK+iYzJfBzFsT4uAAkbHXYu5k6qtXcY4FRAdFkORMaQws/dK/bd1fYXeKp+rC3Scxz/pasxId3/M5GqtwbWxpEZiIxJ4C0Uz698tO+H8TW61ttDArLXvWy/Ya5Jo7Sx3FDNzX5SBEIXMJDAw/mVT5kPv9dvWK8hC51dCguMs4yUJhYA4tHWh9zcCPI8/7a25DU+4Wk6EJ5ae4feM7AoZSHSRm3cb5BD0wJIoJAVuPJz/WYWsEoUAJ9vbVsWwADk4cseXcGED0TgRRWPJihmwz7jrvA66ACoMgl8GQ86MU5Vq6paqajvT5ZIIYb0zscC1gGEzAcbiuWGtcESygdkNJTs/9mn5wurAzJ+/dkefYPYjHcMMIjCZ22sngyACInXXaAwnV21NawqJyuUZPAe9V1rDagZcflJT+E5sdAa2B4x4WBijdvSDKT3RfTCENOMktt+fMnSzcbzBIYxUI5pGPw5EBcoccHMndDEAECgIbkidYH65mafytENQ+AuBNVoNPLZp5x7ABiRfcA3PycMfgAmjSlAYLjZzMZxxQAjXHLoiD5pvuqrFw9uWzYKARxGGBznB3KDmZD55Ga+zIFQfsBid2ORsWSDvONh0+HvWMuKWQeHI+2CBwkpAIUSAGe2VCJFgoHyemeXlMEwdz2xDVtBAnIImAEGEYp5evHp14Qn1to974lHCveHMbpxn5BrkBPsPfYE6AYYuT1rZzum1sWL7t75VQgAIeE4AwgMopnhHZ7BJtU9Si/tA6nnOi8JNVGkDY23vXMZg/KKkDAD8J5pxbvX78/k4dalJ6JREttyAQg8g428rsfeIg/evDudvo2zep1qIDS+ExH2hef3bmVqNg8stdjxocMKx1zO8Z2KAq/SONZIFrdr+QTzALYM4KGOZKlYEHlA0OE4yTIhTKuhyDgZmeLXzFaGm82ytl1g3B/KflT0tP+G8iTjxtuN/TSGDw1AiP+0etDhju3XTKWSa8BXZmUy87/j/6d45mucQfbzAAAAAElFTkSuQmCC) center/contain no-repeat; image-rendering:pixelated; filter:drop-shadow(2px 3px 0 rgba(0,0,0,.6)); }
+#hoop-load .pct { font:800 22px/1 'Chakra Petch','Segoe UI',Tahoma,sans-serif; color:#fff; letter-spacing:1px;
+  text-shadow:-2px -2px 0 #0d0b10,2px -2px 0 #0d0b10,-2px 2px 0 #0d0b10,2px 2px 0 #0d0b10,0 4px 0 #0d0b10; }
+#status.hoop-fade { transition:opacity .45s ease; opacity:0; }
+#status-splash.fullsize--true { position:absolute; inset:0; }
+/* โลโก้ลอยกลางฟ้าระหว่างโคมไฟ (เจ้าของวงตำแหน่ง 2026-12-11) */
+#hoop-logo { position:absolute; left:50%; top:44%; width:min(80vw,45vh); transform:translate(-50%,-50%); filter:drop-shadow(0 8px 0 rgba(0,0,0,.5)); pointer-events:none; }
+
+</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="manifest" href="index.manifest.json">
+
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="loading.jpg" alt="">
+			<img id="hoop-logo" src="loading_logo.webp" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+<script>
+// หลอดโหลด: hoopLoad(0..1) ขยับหลอด + ลูกบาสกลิ้ง (หมุนตามระยะทาง) · hoopLoad(1) = "กำลังเปิดเกม"
+(function(){
+  const st = document.getElementById('status');
+  const box = document.createElement('div'); box.id = 'hoop-load';
+  box.innerHTML = '<div class="track"><div class="bar"><div class="fill"></div></div><div class="ball"></div></div><div class="pct">กำลังโหลด 0%</div>';
+  st.appendChild(box);
+  const fill = box.querySelector('.fill'), ball = box.querySelector('.ball'), pct = box.querySelector('.pct');
+  let shown = 0;
+  window.hoopLoad = function(f){
+    f = Math.max(shown, Math.min(1, f || 0)); shown = f;
+    const p = Math.round(f * 100);
+    fill.style.width = p + '%';
+    ball.style.left = p + '%';
+    ball.style.transform = 'rotate(' + (f * 1080) + 'deg)';  // กลิ้ง 3 รอบตลอดหลอด
+    pct.textContent = p >= 100 ? 'กำลังเปิดเกม…' : 'กำลังโหลด ' + p + '%';
+  };
+  window.hoopLoadDone = function(){ st.classList.add('hoop-fade'); setTimeout(()=>st.remove(), 480); };
+})();
+// อัปเดตเกมเอง (2026-12-11): มีเวอร์ชันใหม่บนเว็บ → สั่งตัวเก็บแคชให้เปลี่ยนเป็นของใหม่แล้วโหลดหน้าใหม่ ไม่ต้องปิดแท็บเอง
+if ('serviceWorker' in navigator) {
+	navigator.serviceWorker.getRegistration().then(function (r) {
+		if (!r) return;
+		var go = function (w) { if (navigator.serviceWorker.controller) w.postMessage('update'); };
+		if (r.waiting) go(r.waiting);
+		r.addEventListener('updatefound', function () {
+			var n = r.installing;
+			if (n) n.addEventListener('statechange', function () { if (n.state === 'installed') go(n); });
+		});
+		r.update();
+	});
+}
+</script>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17430624,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+					hoopLoad(current / total);
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			hoopLoad(1); initializing = false; hoopLoadDone();
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
